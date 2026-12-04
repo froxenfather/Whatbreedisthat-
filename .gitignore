@@ -1,0 +1,17 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+
+# Data and model artifacts (large; never commit)
+data/
+*.zip
+!smalldog.zip
+Scratchbuilt/smalldog.zip
+*.pt
+*.pth
+runs/
+outputs/
+
+# Jupyter
+.ipynb_checkpoints/

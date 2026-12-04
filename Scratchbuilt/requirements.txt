@@ -1,0 +1,12 @@
+# Install torch/torchvision first with a CUDA build matching your driver, e.g.:
+#   pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# (developed on Python 3.11, RTX 3070)
+torch
+torchvision
+pandas
+pillow
+tqdm
+matplotlib
+scikit-learn
+kagglehub    # Stanford Dogs download
+streamlit    # app.py
