@@ -21,7 +21,7 @@ print("PyTorch CUDA version:", torch.version.cuda)
 
 #hyperparameters
 BATCH_SIZE=32
-N_EPOCHS = 50
+N_EPOCHS = 20
 LR = 1e-3
 HIDDEN_DIM = 512
 DROPOUT_RATE = 0.4
@@ -37,9 +37,10 @@ df["labels"] = df["labels"].str.strip().str.replace(r"\s+", " ", regex=True)
 class_to_idx = {label: idx for idx, label in enumerate(df["labels"].unique())}
 
 class DogDataset(Dataset):
-    def __init__(self, df):
+    def __init__(self, df, transform=None):
         self.image_paths = df["filepaths"]
         self.labels = df["labels"]
+        self.transform = transform
 
     def __len__(self):
         return self.image_paths.shape[0]
@@ -50,14 +51,21 @@ class DogDataset(Dataset):
         img_path = os.path.join(path, self.image_paths.iloc[idx])
         img = Image.open(img_path).convert("RGB")
 
+        if self.transform:
+            img = self.transform(img)
+        else:
+            img = transforms.ToTensor()(img)
+
         label = class_to_idx[self.labels.iloc[idx]]
 
-        return (transforms.ToTensor()(img), torch.tensor(label, dtype=torch.long))
+        return img, torch.tensor(label, dtype=torch.long)
 
 print("creating datasets")
-train_dataset = DogDataset(df[df["data set"] == "train"])
-test_dataset = DogDataset(df[df["data set"] == "test"])
-val_dataset = DogDataset(df[df["data set"] == "valid"])
+weights = ResNet18_Weights.DEFAULT
+transform = weights.transforms()
+train_dataset = DogDataset(df[df["data set"] == "train"], transform)
+test_dataset = DogDataset(df[df["data set"] == "test"], transform)
+val_dataset = DogDataset(df[df["data set"] == "valid"], transform)
 
 train_loader = DataLoader(
     train_dataset,
@@ -166,7 +174,8 @@ class TestCNN(nn.Module):
 class PretrainedCNN(nn.Module):
     def __init__(self):
         super().__init__()
-        self.model = resnet18(weights=ResNet18_Weights.DEFAULT)
+        weights = ResNet18_Weights.DEFAULT
+        self.model = resnet18(weights=weights)
         for param in self.model.parameters():
             param.requires_grad = False
         in_features = self.model.fc.in_features
@@ -211,7 +220,7 @@ for i in range(N_EPOCHS):
     _, accuracy, preds, labels = evaluate(model, train_loader, loss_fn, device)
     accuracies.append(accuracy)
 
-    _, accuracy, preds, labels = evaluate(model, val_loader, loss_fn, device)
+    _, accuracy, preds, labels = evaluate(model, test_loader, loss_fn, device)
     val_accuracies.append(accuracy)
 
 print("preparing results")
